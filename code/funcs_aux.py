@@ -5,6 +5,7 @@ import fsspec
 import dask
 import zarr
 import xarray as xr
+from numba import jit as njit
 from fsspec.implementations import local
 import warnings
 import shutil
@@ -655,3 +656,24 @@ def subset_idv(ds,
                             any([*subset_dims,*group_coords[1:None]])),drop=True)
     
         return ds
+
+
+@njit
+def numba_histogram(data, bins, edges = 'inf'):
+    ''' Numbaized histogram function
+
+    '''
+    if edges == 'inf':
+        bins = np.array([-np.inf,*bins,np.inf])
+        
+    out_len = len(bins) - 1
+
+    # int16 more than sufficient for max value of 365
+    hist = np.zeros(out_len, dtype=np.int16)
+    if not np.all(np.isnan(data)):
+        for value in data:
+            for i in range(out_len):
+                if bins[i] <= value < bins[i + 1]:
+                    hist[i] += 1
+                    break
+    return hist

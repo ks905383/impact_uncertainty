@@ -16,7 +16,7 @@ from funcs_support import get_filepaths,get_params,utility_save
 dir_list = get_params()
 
 
-def coeffs_gdppc(obstreat='sep',resolution='025deg',timeframe='1980-2010',return_raw = False,joint_=False,get_loos=False,get_crossprs=False):
+def coeffs_gdppc(obstreat='sep',resolution='025deg',timeframe='1980-2010',return_raw = False,joint_=False,get_loos=False,get_crossprs=False,dir_list=dir_list):
 
     # Get relevant filenames
     if get_loos:
@@ -153,7 +153,7 @@ def coeffs_gdppc(obstreat='sep',resolution='025deg',timeframe='1980-2010',return
 
 
 def coeffs_mortality(obstreat='sep',resolution='025deg',timeframe='1980-2010',spec='pooled',indflag='noInd',
-                     return_raw = False,joint_=False,get_loos = False,get_crossprs = False):
+                     return_raw = False,joint_=False,get_loos = False,get_crossprs = False,dir_list=dir_list):
 
 
 
@@ -354,7 +354,7 @@ def coeffs_mortality(obstreat='sep',resolution='025deg',timeframe='1980-2010',sp
 
 def coeffs_payroll(obstreat='sep',resolution='025deg',timeframe='1986-2008',weighting='pop',
                    joint_ = False,
-                     return_raw = False,get_loos=False,get_crossprs=False):
+                     return_raw = False,get_loos=False,get_crossprs=False,dir_list=dir_list):
     
     # ---- Get filepaths of regression output csvs
     # Get relevant filenames
@@ -979,3 +979,71 @@ def load_dmgfs(proc,load_kwargs = {},
         dmgf = dmgf.rename({'bin_f':'Tref'})
 
     return dmgf
+
+
+def get_coeff_draws(proc,load_kwargs = {},
+                    rng = rng,
+                    nsamples = 1000):
+    ''' Get MC draws of coefficients
+
+    Parameters
+    ---------------
+    proc : str
+        Name of impact variable
+
+    load_kwargs : dict
+        Piped into `coeffs_*()`
+
+    rng : numpy random generator
+
+    nsamples : int
+        Number of MC samples of VCV to use
+
+    Returns
+    ---------------
+    coeffs_mvn : xr.DataArray
+    '''
+
+    # Load regression coefficients
+    if proc == 'gdppc':
+        coeffs,vcv = coeffs_gdppc(**load_kwargs)
+    elif proc == 'mortality':
+        coeffs,vcv = coeffs_mortality(**load_kwargs)
+    elif proc == 'payroll':
+        coeffs,vcv = coeffs_payroll(**load_kwargs)
+    else:
+        raise KeyError()
+
+    coeffs = coeffs.dropna('proj_base',how='all')
+    if 'proj_base_1' in vcv:
+        vcv.dropna('proj_base_1').dropna('proj_base_2')
+    else:
+        vcv = vcv.dropna('proj_base',how='all')
+
+    # Get MC samples of coefficients
+    if 'proj_base_1' in vcv:
+        # If jointly estimated across parameters
+        coeffs_tmp = coeffs.coeffs.stack(predproj = ['pred','proj_base'])
+        vcv_tmp = vcv.vcv.stack(predproj_1 = ['pred_1','proj_base_1'],
+                                 predproj_2 = ['pred_2','proj_base_2'])
+        
+        coeffs_mvn = rng.multivariate_normal(coeffs_tmp,
+                                             vcv_tmp,
+                                             size=nsamples)
+        
+        coeffs_mvn = xr.DataArray(coeffs_mvn,
+                                  dims = ['sidx','predproj'],
+                                  coords = {'predproj':coeffs_tmp.predproj})
+        coeffs_mvn = coeffs_mvn.unstack('predproj')
+    else:
+        # If separate fit for each proj_base
+        coeffs_mvn = xr.apply_ufunc(rng.multivariate_normal,
+                                   coeffs.coeffs,
+                                   vcv.vcv,
+                                   input_core_dims = [['pred'],['pred_1','pred_2']],
+                                   output_core_dims = [['sidx','pred']],
+                                   kwargs = {'size':nsamples},
+                                           dask = 'parallelized',
+                                           dask_gufunc_kwargs = {'output_sizes':{'sidx':nsamples}},
+                                   vectorize=True)
+    return coeffs_mvn

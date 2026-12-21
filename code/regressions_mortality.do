@@ -1,5 +1,6 @@
 /* 
 Regressions across products  
+Primary regressions, adapted from Carleton et al. replication code
 
 */
 

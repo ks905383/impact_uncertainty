@@ -1,12 +1,9 @@
 /*
 
+Modified version of prep_data.do from the Carleton et al. replication code
+to deal with multiple climate data sources. 
 
-Modified version of prep_data.do to deal with multiple climate data sources. 
-
-Intended to be run within the new regression code (so, without loading its own
-dataset)
-
-tavg_poly_1* instead of tavg_poly_GMFD_1*
+Used by `regressions_mortality*.do` files. 
 
 */
 

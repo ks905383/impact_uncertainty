@@ -1,4 +1,6 @@
 * GDPPC regressions, adapted from BHM15 replication code
+* Running regressions for each temperature product with other precipitation 
+* products for sensitivity testing
 //      Note: users will need to install parmest command (e.g. "ssc install parmest")
 
 clear all

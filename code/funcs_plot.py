@@ -3,11 +3,20 @@ import pandas as pd
 import geopandas as gpd
 import numpy as np
 import re
+import string
 from matplotlib import patches as mpatches
 from matplotlib import pyplot as plt
 import matplotlib as mpl
 import cmocean
 from cartopy import crs as ccrs
+from funcs_support import get_params
+dir_list = get_params()
+
+
+extra_fonts = {'lato':mpl.font_manager.FontProperties(fname=dir_list['aux']+'fonts/Lato-Regular.ttf'),
+ 'lato-bold':mpl.font_manager.FontProperties(fname=dir_list['aux']+'fonts/Lato-Bold.ttf')}
+
+subplot_lettering = string.ascii_uppercase
 
 colors = {'ERA5':'tab:red','JRA-3Q':'tab:orange','MERRA2':'tab:green','GMFD':'tab:blue','PRISM':'yellow','UDel':'yellow'}
 

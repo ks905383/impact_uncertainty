@@ -1,4 +1,5 @@
 * GDPPC regressions, adapted from BHM15 replication code
+* With Leave-one-out regressions by country
 //		Note: users will need to install parmest command (e.g. "ssc install parmest")
 
 clear all

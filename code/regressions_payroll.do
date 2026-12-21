@@ -1,3 +1,5 @@
+* Adapted from Behrer et al. replication code
+* Primary regression
 clear
 clear mata
 clear matrix

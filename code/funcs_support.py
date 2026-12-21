@@ -15,14 +15,30 @@ class NotUniqueFile(Exception):
     """ Exception for when one file needs to be loaded, but the search returned multiple files """
     pass
 
-params_proc = {'mortality':{'shp_fn':'impact-region','geo_typ':'impact-regions'},
-               'gdppc':{'shp_fn':'country-fixed','geo_typ':'adm1'},
-               'payroll':{'shp_fn':'UScounties','geo_typ':'adm2-us'}}
 idxs = {'impact-regions':{'hierid':'locid'},
         'adm1':{'CNTRY_NAME':'locid'},
         'adm2-us':{'FIPS':'locid'}}
 
-def load_shp(proc,params_proc=params_proc,idxs=idxs):
+params_proc = {'mortality':{'varname':'tassumpoly','geo_typ':'impact-regions','popwght':True},
+               'gdppc':{'varname':'tasmeanpoly','geo_typ':'adm1','popwght':True},
+               'payroll':{'varname':'days90plus','geo_typ':'adm2-us','popwght':True}}
+
+params_proc_wint = {**params_proc,
+               'mortality-interacted':{'varname':'tassumpoly','geo_typ':'impact-regions','popwght':True},
+                }
+
+imp_params = {'mortality':{'timeframe':'1980-2010','obstreat':'sep','resolution':'025deg','spec':'pooled','indflag':'noInd'},
+                      'gdppc':{'timeframe':'1980-2010','obstreat':'sep','resolution':'025deg'},
+                      'payroll':{'timeframe':'1986-2008','obstreat':'sep','resolution':'025deg','weighting':'pop'}}
+imp_params_wint = {**imp_params,
+                   'mortality-interacted':{'timeframe':'1980-2010','obstreat':'sep',
+                                            'resolution':'025deg', 'spec':'pooled', 'indflag':'noInd'}}
+
+params_shp = {'mortality':{'shp_fn':'impact-region','geo_typ':'impact-regions'},
+               'gdppc':{'shp_fn':'country-fixed','geo_typ':'adm1'},
+               'payroll':{'shp_fn':'UScounties','geo_typ':'adm2-us'}}
+
+def load_shp(proc,params_shp=params_shp,idxs=idxs):
     ''' Load and preprocess shapefiles
     Removes Antarctica from global gdfs, Alaska + Hawaii from CONUS ones
 
@@ -32,19 +48,19 @@ def load_shp(proc,params_proc=params_proc,idxs=idxs):
         # Shapefile winding warning that shows up with impact-regions, 
         # fixed by load and make_valid() below
         warnings.filterwarnings('ignore')
-        gdf = gpd.read_file(f'{dir_list['aux']}geo_data/{params_proc[proc]['shp_fn']}.shp')
+        gdf = gpd.read_file(f'{dir_list['aux']}geo_data/{params_shp[proc]['shp_fn']}.shp')
     gdf['geometry'] = gdf.make_valid()
     
     # Name merging dimension 'locid'
-    gdf = gdf.rename(idxs[params_proc[proc]['geo_typ']],axis=1)
+    gdf = gdf.rename(idxs[params_shp[proc]['geo_typ']],axis=1)
     
     # Remove locs if necessary
-    if params_proc[proc]['geo_typ'] == 'impact-regions':
+    if params_shp[proc]['geo_typ'] == 'impact-regions':
         # Remove Antarctica
         gdf = gdf.query('ISO != "ATA"')
-    elif params_proc[proc]['geo_typ'] == 'adm1':
+    elif params_shp[proc]['geo_typ'] == 'adm1':
         gdf = gdf.query('locid != "Antarctica"')
-    elif params_proc[proc]['geo_typ'] == 'adm2-us':
+    elif params_shp[proc]['geo_typ'] == 'adm2-us':
         # Remove Alaska and Hawaii
         gdf = gdf.iloc[[sn not in ['Alaska','Hawaii'] for sn in gdf.STATE_NAME.values]]
 

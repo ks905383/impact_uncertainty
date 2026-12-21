@@ -1,6 +1,7 @@
 
 /* 
-Regressions, shuffling the precipitation data source 
+Regressions, shuffling the precipitation data source
+Adapted from Carleton et al. replication code
 
 */
 

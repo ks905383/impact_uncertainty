@@ -19,6 +19,11 @@ ipython_config.py
 diag_nans_extremes*
 diag_final_files*
 
+# Non-analysis files
+tmp*
+
+# Old files
+code/old_files/
 
 # html files (created by dask profilers usually)
 *html
